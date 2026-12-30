@@ -850,7 +850,7 @@ func (cli *Client) handleFrame(ctx context.Context, data []byte) {
 			}()
 		}
 	} else if node.Tag != "ack" {
-		cli.Log.Debugf("Didn't handle WhatsApp node %s", node.Tag)
+		cli.Log.Warnf("Didn't handle WhatsApp node %s", node.Tag)
 	}
 }
 

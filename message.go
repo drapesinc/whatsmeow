@@ -44,6 +44,7 @@ func (cli *Client) handleEncryptedMessage(ctx context.Context, node *waBinary.No
 	info, err := cli.parseMessageInfo(node)
 	if err != nil {
 		cli.Log.Warnf("Failed to parse message: %v", err)
+		cli.sendAck(ctx, node, NackParsingError)
 	} else {
 		if !info.SenderAlt.IsEmpty() {
 			cli.StoreLIDPNMapping(ctx, info.SenderAlt, info.Sender)

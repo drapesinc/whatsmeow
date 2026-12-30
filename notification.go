@@ -449,6 +449,7 @@ func (cli *Client) handleNotification(ctx context.Context, node *waBinary.Node) 
 	ag := node.AttrGetter()
 	notifType := ag.String("type")
 	if !ag.OK() {
+		cli.sendAck(ctx, node, NackParsingError)
 		return
 	}
 	var cancelled bool
