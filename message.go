@@ -66,6 +66,15 @@ func (cli *Client) handleEncryptedMessage(ctx context.Context, node *waBinary.No
 	}
 }
 
+// handleStatusNode acknowledges a status update sent as a top-level <status> node, without reading it.
+// The server keeps nodes that are never acknowledged and, after a reconnect, sends nothing that is queued
+// behind them, so one ignored status update stops all incoming messages.
+//
+// Upstream handles these too (a2381054, reworked in 06b1c299). Take theirs when rebasing past it.
+func (cli *Client) handleStatusNode(ctx context.Context, node *waBinary.Node) {
+	cli.maybeDeferredAck(ctx, node)()
+}
+
 func (cli *Client) parseMessageSource(node *waBinary.Node, requireParticipant bool) (source types.MessageSource, err error) {
 	clientID := cli.getOwnID()
 	clientLID := cli.getOwnLID()

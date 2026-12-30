@@ -290,6 +290,7 @@ func NewClient(deviceStore *store.Device, log waLog.Logger) *Client {
 		"chatstate":    cli.handleChatState,
 		"presence":     cli.handlePresence,
 		"notification": cli.handleNotification,
+		"status":       cli.handleStatusNode,
 		"success":      cli.handleConnectSuccess,
 		"failure":      cli.handleConnectFailure,
 		"stream:error": cli.handleStreamError,
