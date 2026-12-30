@@ -56,6 +56,7 @@ const (
 	IndexLock                            = "lock"
 	IndexSettingChatLock                 = "setting_chatLock"
 	IndexDeviceCapabilities              = "device_capabilities"
+	IndexDeviceCapabilitiesV2            = "device_capabilities_v2"
 	IndexNoteEdit                        = "note_edit"
 	IndexMerchantPaymentPartner          = "merchant_payment_partner"
 	IndexPaymentTOS                      = "payment_tos"
@@ -66,6 +67,15 @@ const (
 	IndexCustomerData                    = "customer_data"
 	IndexThreadPin                       = "thread_pin"
 	IndexSettingAutoOrganizeBusinessChat = "setting_autoOrganizeBusinessChat"
+	IndexCoexV2Version                   = "coexV2Version"
+	IndexLockMessage                     = "lock_message"
+	IndexContactManagerMetadata          = "contact_manager_metadata"
+	IndexBusinessFolderActivation        = "business_folder_activation"
+	IndexGroupHistoryToggle              = "group_history_toggle"
+	IndexBBProPendingCustomerBaseAction  = "bb_pro_pending_customer_base_action"
+	IndexCommunityNestingState           = "community_nesting_state"
+	IndexBusinessFolderChatPreference    = "business_folder_chat_preference"
+	IndexChannelsFolderChatPreference    = "channels_folder_chat_preference"
 )
 
 // Constants for the regular app state indexes.
@@ -101,6 +111,9 @@ const (
 	IndexShareOwnPN                                      = "shareOwnPn"
 	IndexBroadcast                                       = "broadcast"
 	IndexSubscriptionsSync                               = "subscriptions_sync_v2"
+	IndexLabelSublist                                    = "label_sublist"
+	IndexCTWAMessageReceived                             = "ctwa_message_received"
+	IndexLabelSchedule                                   = "label_schedule"
 )
 
 // Constants for the regular_high app state indexes.
@@ -121,7 +134,12 @@ const (
 	IndexPrivateProcessingSetting                     = "private_processing_setting"
 	IndexAIThreadDelete                               = "ai_thread_delete"
 	IndexNCTSaltSync                                  = "nct_salt_sync"
-	IndexBizAISettingsNudgeAction                     = "biz_ai_settings_nudge_action"
+	IndexBizAISettingsNudgeAction                     = "biz_ai_settings_nudge"
+	IndexWasaRootSecretAction                         = "wasa_root_secret"
+	IndexSharedDeviceAllowlist                        = "shared_device_allowlist"
+	IndexSharedDeviceSecret                           = "shared_device_secret"
+	IndexHatchCVMSecret                               = "hatch_cvm_secret"
+	IndexTEEClusterAssignment                         = "tee_cluster_assignment"
 )
 
 // Constants for the critical_unblock_low app state indexes.

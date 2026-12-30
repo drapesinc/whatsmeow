@@ -12,6 +12,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -151,7 +152,7 @@ func (proc *Processor) decodeMutation(
 	if validateMACs {
 		expectedValueMAC := generateContentMAC(mutation.GetOperation(), content, keyID, keys.ValueMAC)
 		if !hmac.Equal(expectedValueMAC, valueMAC) {
-			err = fmt.Errorf("failed to verify mutation #%d: %w", i+1, ErrMismatchingContentMAC)
+			err = fmt.Errorf("failed to verify mutation #%d with key %X: %w", i+1, keyID, ErrMismatchingContentMAC)
 			return
 		}
 	}
@@ -171,7 +172,7 @@ func (proc *Processor) decodeMutation(
 	if validateMACs {
 		expectedIndexMAC := concatAndHMAC(sha256.New, keys.Index, syncAction.Index)
 		if !hmac.Equal(expectedIndexMAC, indexMAC) {
-			err = fmt.Errorf("failed to verify mutation #%d: %w", i+1, ErrMismatchingIndexMAC)
+			err = fmt.Errorf("failed to verify mutation #%d with key %X: %w", i+1, keyID, ErrMismatchingIndexMAC)
 			return
 		}
 	}
@@ -250,7 +251,7 @@ func (proc *Processor) validateSnapshotMAC(ctx context.Context, name WAPatchName
 	}
 	snapshotMAC := currentState.generateSnapshotMAC(name, keys.SnapshotMAC)
 	if !hmac.Equal(snapshotMAC, expectedSnapshotMAC) {
-		err = fmt.Errorf("failed to verify patch v%d: %w", currentState.Version, ErrMismatchingLTHash)
+		err = fmt.Errorf("failed to verify patch v%d with key %X: %w", currentState.Version, keyID, ErrMismatchingLTHash)
 	}
 	return
 }
@@ -262,7 +263,7 @@ func (proc *Processor) decodeSnapshot(
 	initialState HashState,
 	validateMACs bool,
 	newMutationsInput []Mutation,
-) (newMutations []Mutation, currentState HashState, hashDiverged bool, err error) {
+) (newMutations []Mutation, currentState HashState, err error) {
 	currentState = initialState
 	currentState.Version = ss.GetVersion().GetVersion()
 
@@ -290,17 +291,20 @@ func (proc *Processor) decodeSnapshot(
 			if len(warn) > 0 {
 				proc.Log.Warnf("Warnings while updating hash for %s: %+v", name, warn)
 			}
-			// LTHash mismatch in snapshot — the hash diverged but individual
-			// mutations are still valid. Log and continue instead of aborting.
-			proc.Log.Warnf("Skipping snapshot LTHash verification for %s v%d: %v", name, currentState.Version, err)
+			if !errors.Is(err, ErrMismatchingLTHash) {
+				err = fmt.Errorf("failed to verify snapshot: %w", err)
+				return
+			}
+			// Drapes fork: the server can send a snapshot whose hash never matches. Its mutations
+			// are still valid, and failing here breaks archive, pin, mute and star for good.
+			proc.Log.Warnf("Ignoring mismatching LTHash in snapshot of %s v%d", name, currentState.Version)
 			err = nil
-			hashDiverged = true
 		}
 	}
 
 	var out patchOutput
 	out.Mutations = newMutationsInput
-	err = proc.decodeMutations(ctx, encryptedMutations, &out, validateMACs && !hashDiverged, currentState.Version, fakeIndexesToRemove)
+	err = proc.decodeMutations(ctx, encryptedMutations, &out, validateMACs, currentState.Version, fakeIndexesToRemove)
 	if err != nil {
 		err = fmt.Errorf("failed to decode snapshot of v%d: %w", currentState.Version, err)
 		return
@@ -345,24 +349,23 @@ func (proc *Processor) validatePatch(
 	if validateMACs {
 		var keys ExpandedAppStateKeys
 		keys, err = proc.validateSnapshotMAC(ctx, patchName, newState, patch.GetKeyID().GetID(), patch.GetSnapshotMAC())
-		if err != nil {
-			// LTHash mismatch — the local hash has diverged from the server's.
-			// This can happen due to missing value MACs (warn > 0) or other
-			// state desync. The mutations themselves are still valid regardless,
-			// so log and continue instead of hard-failing.
-			if len(warn) > 0 {
-				proc.Log.Warnf("Skipping LTHash verification for %s v%d (hash diverged due to %d missing value MAC(s))", patchName, version, len(warn))
-			} else {
-				proc.Log.Warnf("Skipping LTHash verification for %s v%d (hash diverged, no missing MACs — likely permanent state desync)", patchName, version)
-			}
-			err = nil
+		ltHashMismatch := errors.Is(err, ErrMismatchingLTHash)
+		if err != nil && !ltHashMismatch {
+			return
 		}
-		if err == nil && len(warn) == 0 {
-			patchMAC := generatePatchMAC(patch, patchName, keys.PatchMAC, patch.GetVersion().GetVersion())
-			if !hmac.Equal(patchMAC, patch.GetPatchMAC()) {
-				err = fmt.Errorf("failed to verify patch v%d: %w", version, ErrMismatchingPatchMAC)
-				return
-			}
+		// Like WhatsApp Web, only ignore the mismatch if local state isn't obviously missing.
+		// A skipped version or an empty hash means a full sync is needed.
+		if ltHashMismatch && (version != currentState.Version+1 || (currentState.Hash == [128]byte{} && version != 1)) {
+			return
+		}
+		err = nil
+		patchMAC := generatePatchMAC(patch, patchName, keys.PatchMAC, patch.GetVersion().GetVersion())
+		if !hmac.Equal(patchMAC, patch.GetPatchMAC()) {
+			err = fmt.Errorf("failed to verify patch v%d with key %X: %w", version, patch.GetKeyID().GetID(), ErrMismatchingPatchMAC)
+			return
+		}
+		if ltHashMismatch {
+			proc.Log.Warnf("Ignoring mismatching LTHash in %s v%d as patch MAC is valid (warnings: %+v)", patchName, version, warn)
 		}
 	}
 	return
@@ -385,33 +388,28 @@ func (proc *Processor) DecodePatches(
 	}
 	newMutations = make([]Mutation, 0, expectedLength)
 
-	hashDiverged := false
 	if list.Snapshot != nil {
-		newMutations, currentState, hashDiverged, err = proc.decodeSnapshot(ctx, list.Name, list.Snapshot, currentState, validateMACs, newMutations)
+		newMutations, currentState, err = proc.decodeSnapshot(ctx, list.Name, list.Snapshot, currentState, validateMACs, newMutations)
 		if err != nil {
 			return
 		}
 	}
+
 	for _, patch := range list.Patches {
 		var out patchOutput
 		var warn []error
 		var newState HashState
 		var fakeIndexesToRemove map[[32]byte][]byte
-		newState, warn, err = proc.validatePatch(ctx, list.Name, patch, currentState, validateMACs && !hashDiverged)
+		newState, warn, err = proc.validatePatch(ctx, list.Name, patch, currentState, validateMACs)
 		if err != nil {
 			if len(warn) > 0 {
 				proc.Log.Warnf("Warnings while updating hash for %s: %+v", list.Name, warn)
 			}
 			return
 		}
-		if len(warn) > 0 && !hashDiverged {
-			proc.Log.Warnf("Hash diverged for %s at v%d due to %d missing value MAC(s), skipping MAC validation for remaining patches",
-				list.Name, patch.GetVersion().GetVersion(), len(warn))
-			hashDiverged = true
-		}
 
 		out.Mutations = newMutations
-		err = proc.decodeMutations(ctx, patch.GetMutations(), &out, validateMACs && !hashDiverged, newState.Version, fakeIndexesToRemove)
+		err = proc.decodeMutations(ctx, patch.GetMutations(), &out, validateMACs, newState.Version, fakeIndexesToRemove)
 		if err != nil {
 			return
 		}

@@ -97,9 +97,40 @@ enum MutationProps {
 	THREAD_PIN_ACTION = 85;
 	AUTO_ORGANIZE_BUSINESS_CHAT_SETTING = 86;
 	BIZ_AI_SETTINGS_NUDGE_ACTION = 87;
+	COEX_V2_VERSION_ACTION = 88;
+	WASA_ROOT_SECRET_ACTION = 89;
+	BUBBLE_LOCK_MESSAGE_ACTION = 90;
+	LABEL_SUBLIST_ACTION = 91;
+	DEVICE_CAPABILITIES_V2 = 92;
+	CTWA_MESSAGE_RECEIVED_ACTION = 93;
+	SHARED_DEVICE_ALLOWLIST_ACTION = 94;
+	CONTACT_MANAGER_METADATA_ACTION = 95;
+	BUSINESS_FOLDER_ACTIVATION_ACTION = 96;
+	GROUP_HISTORY_TOGGLE_ACTION = 97;
+	BB_PRO_PENDING_CUSTOMER_BASE_ACTION = 98;
+	COMMUNITY_NESTING_STATE_ACTION = 99;
+	SHARED_DEVICE_SECRET_ACTION = 100;
+	HATCH_CVM_SECRET_ACTION = 101;
+	BUSINESS_FOLDER_CHAT_PREFERENCE_ACTION = 102;
+	TEE_CLUSTER_ASSIGNMENT_ACTION = 103;
+	CHANNELS_FOLDER_CHAT_PREFERENCE_ACTION = 104;
+	LABEL_SCHEDULE_ACTION = 105;
 	SHARE_OWN_PN = 10001;
 	BUSINESS_BROADCAST_ACTION = 10002;
 	AI_THREAD_DELETE_ACTION = 10003;
+}
+
+enum BusinessBroadcastCampaignBBProStatus {
+	BB_PRO_ACTIVE = 1;
+	BB_PRO_COMPLETED = 2;
+	BB_PRO_IN_DRAFT = 3;
+	BB_PRO_IN_REVIEW = 4;
+	BB_PRO_NOT_SENDING = 5;
+	BB_PRO_OFF = 6;
+	BB_PRO_REJECTED = 7;
+	BB_PRO_SCHEDULED = 8;
+	BB_PRO_SENDING_LIMITED = 9;
+	BB_PRO_PROCESSING = 10;
 }
 
 enum BusinessBroadcastCampaignStatus {
@@ -141,6 +172,11 @@ message CallLogRecord {
 	message ParticipantInfo {
 		optional string userJID = 1;
 		optional CallResult callResult = 2;
+		optional GuestInfo guestInfo = 3;
+	}
+
+	message GuestInfo {
+		optional string pushName = 1;
 	}
 
 	optional CallResult callResult = 1;
@@ -160,7 +196,71 @@ message CallLogRecord {
 	optional CallType callType = 15;
 }
 
+message CommunityNestingStateAction {
+	enum NestingState {
+		PLATFORM_DEFAULT = 0;
+		NESTED = 1;
+		UNNESTED = 2;
+	}
+
+	optional NestingState nestingState = 1;
+}
+
+message ChannelsFolderChatPreferenceAction {
+	enum ChannelsFolderChatPreference {
+		CHANNELS_FOLDER_CHAT_PREFERENCE_UNKNOWN = 0;
+		CHANNELS_FOLDER_CHAT_PREFERENCE_FOLDER_ONLY = 1;
+		CHANNELS_FOLDER_CHAT_PREFERENCE_ALL_CHATS = 2;
+	}
+
+	optional ChannelsFolderChatPreference preference = 1;
+}
+
+message BusinessFolderChatPreferenceAction {
+	enum BusinessFolderChatPreference {
+		BUSINESS_FOLDER_CHAT_PREFERENCE_UNKNOWN = 0;
+		BUSINESS_FOLDER_CHAT_PREFERENCE_NONE = 1;
+		BUSINESS_FOLDER_CHAT_PREFERENCE_INBOX = 2;
+		BUSINESS_FOLDER_CHAT_PREFERENCE_BUSINESS = 3;
+	}
+
+	optional BusinessFolderChatPreference preference = 1;
+}
+
+message GroupHistoryToggleAction {
+	enum GroupHistoryToggleMode {
+		GROUP_HISTORY_TOGGLE_MODE_UNKNOWN = 0;
+		GROUP_HISTORY_TOGGLE_MODE_ON = 1;
+		GROUP_HISTORY_TOGGLE_MODE_OFF = 2;
+	}
+
+	optional GroupHistoryToggleMode groupHistoryToggleMode = 1;
+}
+
+message WASARootSecretAction {
+	message RootSecretEntry {
+		enum Status {
+			INACTIVE = 0;
+			ACTIVE = 1;
+		}
+
+		optional string ID = 1;
+		optional bytes rootSecret = 2;
+		optional int64 epoch = 3;
+		optional Status status = 4;
+	}
+
+	repeated RootSecretEntry secrets = 1;
+}
+
 message SettingsSyncAction {
+	enum MediaAutoDownloadQualitySetting {
+		MEDIA_AUTO_DOWNLOAD_QUALITY_UNKNOWN = 0;
+		MEDIA_AUTO_DOWNLOAD_QUALITY_STANDARD = 1;
+		MEDIA_AUTO_DOWNLOAD_QUALITY_HD = 2;
+		MEDIA_AUTO_DOWNLOAD_QUALITY_AUTO = 3;
+	}
+
 	enum MediaQualitySetting {
 		MEDIA_QUALITY_UNKNOWN = 0;
 		STANDARD = 1;
@@ -209,6 +309,8 @@ message SettingsSyncAction {
 		SHOULD_PLAY_SOUND_FOR_CALL_NOTIFICATION = 31;
 		CHAT_THEME_ID = 32;
 		COLOR_SCHEME_ID = 33;
+		STOCK_WALLPAPER_IMAGE_ID = 34;
+		MEDIA_AUTO_DOWNLOAD_QUALITY = 35;
 	}
 
 	enum SettingPlatform {
@@ -252,6 +354,8 @@ message SettingsSyncAction {
 	optional bool shouldPlaySoundForCallNotification = 31;
 	optional string chatThemeID = 32;
 	optional string colorSchemeID = 33;
+	optional string stockWallpaperImageID = 34;
+	optional MediaAutoDownloadQualitySetting mediaAutoDownloadQuality = 35;
 }
 
 message InteractiveMessageAction {
@@ -292,6 +396,7 @@ message BizAISettingsNudgeAction {
 		EXAMPLE_RESPONSES = 3;
 		KNOWLEDGE = 4;
 		LEAD_GEN = 5;
+		HANDOFF_REMOVAL_TIMING = 6;
 	}
 
 	optional BizAISettingsCategory category = 1;
@@ -300,6 +405,12 @@ message BizAISettingsNudgeAction {
 }
 
 message MaibaAIFeaturesControlAction {
+	enum MaibaAIReplyMode {
+		MUTED = 0;
+		AI_AGENT = 1;
+		SUGGESTIONS = 2;
+	}
+
 	enum MaibaAIFeatureStatus {
 		ENABLED = 0;
 		ENABLED_HAS_LEARNING = 1;
@@ -307,6 +418,7 @@ message MaibaAIFeaturesControlAction {
 	}
 
 	optional MaibaAIFeatureStatus aiFeatureStatus = 1;
+	optional MaibaAIReplyMode aiReplyMode = 2;
 }
 
 message PaymentTosAction {
@@ -383,8 +495,8 @@ message StatusPrivacyAction {
 
 	optional StatusDistributionMode mode = 1;
 	repeated string userJID = 2;
-	optional bool shareToFB = 3;
-	optional bool shareToIG = 4;
+	optional bool shareToFb = 3;
+	optional bool shareToIg = 4;
 	repeated CustomList customLists = 5;
 	repeated StatusDistributionMode modes = 6;
 }
@@ -426,6 +538,15 @@ message LabelEditAction {
 		AI_HANDOFF = 9;
 		CHANNELS = 10;
 		AI_RESPONDING = 11;
+		ARCHIVED = 12;
+		LOCKED = 13;
+		INVITES = 14;
+		THIRD_PARTY = 15;
+		LEAD = 16;
+		MENTIONS_AND_REPLIES = 17;
+		REQUESTS = 18;
+		BUSINESS = 19;
+		ONE_ON_ONE = 20;
 	}
 
 	optional string name = 1;
@@ -551,6 +672,24 @@ enum MutationName {
 	THREAD_PIN_ACTION = thread_pin;
 	AUTO_ORGANIZE_BUSINESS_CHAT_SETTING = setting_autoOrganizeBusinessChat;
 	BIZ_AI_SETTINGS_NUDGE_ACTION = biz_ai_settings_nudge;
+	COEX_V2_VERSION_ACTION = coexV2Version;
+	WASA_ROOT_SECRET_ACTION = wasa_root_secret;
+	BUBBLE_LOCK_MESSAGE_ACTION = lock_message;
+	LABEL_SUBLIST_ACTION = label_sublist;
+	DEVICE_CAPABILITIES_V2 = device_capabilities_v2;
+	CTWA_MESSAGE_RECEIVED_ACTION = ctwa_message_received;
+	SHARED_DEVICE_ALLOWLIST_ACTION = shared_device_allowlist;
+	CONTACT_MANAGER_METADATA_ACTION = contact_manager_metadata;
+	BUSINESS_FOLDER_ACTIVATION_ACTION = business_folder_activation;
+	GROUP_HISTORY_TOGGLE_ACTION = group_history_toggle;
+	BB_PRO_PENDING_CUSTOMER_BASE_ACTION = bb_pro_pending_customer_base_action;
+	COMMUNITY_NESTING_STATE_ACTION = community_nesting_state;
+	SHARED_DEVICE_SECRET_ACTION = shared_device_secret;
+	HATCH_CVM_SECRET_ACTION = hatch_cvm_secret;
+	BUSINESS_FOLDER_CHAT_PREFERENCE_ACTION = business_folder_chat_preference;
+	TEE_CLUSTER_ASSIGNMENT_ACTION = tee_cluster_assignment;
+	CHANNELS_FOLDER_CHAT_PREFERENCE_ACTION = channels_folder_chat_preference;
+	LABEL_SCHEDULE_ACTION = label_schedule;
 	SHARE_OWN_PN = shareOwnPn;
 	BUSINESS_BROADCAST_ACTION = broadcast;
 	AI_THREAD_DELETE_ACTION = ai_thread_delete;
@@ -575,6 +714,19 @@ enum CollectionNameStr {
 message RecentEmojiWeight {
 	optional string emoji = 1;
 	optional float weight = 2;
+}
+
+message StickerAudio {
+	optional string URL = 1;
+	optional string mimetype = 2;
+	optional bytes fileSHA256 = 3;
+	optional uint64 fileLength = 4;
+	optional uint32 seconds = 5;
+	optional bytes mediaKey = 7;
+	optional bytes fileEncSHA256 = 8;
+	optional string directPath = 9;
+	optional int64 mediaKeyTimestamp = 10;
+	optional bytes waveform = 19;
 }
 
 message SyncActionValue {
@@ -656,6 +808,51 @@ message SyncActionValue {
 	optional ThreadPinAction threadPinAction = 85;
 	optional AutoOrganizeBusinessChatSetting autoOrganizeBusinessChatSetting = 86;
 	optional BizAISettingsNudgeAction bizAiSettingsNudgeAction = 87;
+	optional CoexV2VersionAction coexV2VersionAction = 88;
+	optional WASARootSecretAction wasaRootSecretAction = 89;
+	optional BubbleLockMessageAction bubbleLockMessageAction = 90;
+	optional LabelSublistAction labelSublistAction = 91;
+	optional WAWebProtobufsDeviceCapabilities.DeviceCapabilities deviceCapabilitiesV2 = 92;
+	optional CtwaMessageReceivedAction ctwaMessageReceivedAction = 93;
+	optional SharedDeviceAllowlistAction sharedDeviceAllowlistAction = 94;
+	optional ContactManagerMetadataAction contactManagerMetadataAction = 95;
+	optional BusinessFolderActivationAction businessFolderActivationAction = 96;
+	optional GroupHistoryToggleAction groupHistoryToggleAction = 97;
+	optional BBProPendingCustomerBaseAction bbProPendingCustomerBaseAction = 98;
+	optional CommunityNestingStateAction communityNestingStateAction = 99;
+	optional SharedDeviceSecretAction sharedDeviceSecretAction = 100;
+	optional HatchCVMSecretAction hatchCvmSecretAction = 101;
+	optional BusinessFolderChatPreferenceAction businessFolderChatPreferenceAction = 102;
+	optional TeeClusterAssignmentAction teeClusterAssignmentAction = 103;
+	optional ChannelsFolderChatPreferenceAction channelsFolderChatPreferenceAction = 104;
+	optional LabelScheduleAction labelScheduleAction = 105;
+}
+
+message BBProPendingCustomerBaseAction {
+	optional bool pending = 1;
+}
+
+message TeeClusterAssignmentAction {
+	optional bytes clusterID = 1;
+	optional bytes membershipPublicKey = 2;
+	optional string tier = 3;
+}
+
+message BusinessFolderActivationAction {
+	optional bool activated = 1;
+}
+
+message CtwaMessageReceivedAction {
+	optional bool isCtwaMessageReceived = 1;
+}
+
+message HatchCVMSecretAction {
+	optional bytes secret = 1;
+	optional int64 generation = 2;
+}
+
+message CoexV2VersionAction {
+	optional uint64 version = 1;
 }
 
 message SubscriptionsSyncV2Action {
@@ -679,6 +876,10 @@ message SubscriptionsSyncV2Action {
 
 	repeated SubscriptionInfo subscriptions = 1;
 	repeated PaidFeature paidFeature = 2;
+}
+
+message ContactManagerMetadataAction {
+	optional bool isHidden = 1;
 }
 
 message CustomerDataAction {
@@ -738,6 +939,8 @@ message BusinessBroadcastCampaignAction {
 	optional int64 scheduledTimestamp = 7;
 	optional int64 createTimestamp = 8;
 	optional BusinessBroadcastCampaignStatus status = 9;
+	optional BusinessBroadcastCampaignBBProStatus bbProStatus = 10;
+	optional string customAudienceFbid = 11;
 }
 
 message BusinessBroadcastListAction {
@@ -746,6 +949,7 @@ message BusinessBroadcastListAction {
 	optional string listName = 3;
 	repeated string labelIDs = 4;
 	optional string audienceExpression = 5;
+	optional string customAudienceFbid = 6;
 }
 
 message BusinessBroadcastAssociationAction {
@@ -765,6 +969,8 @@ message LidContactAction {
 	optional string fullName = 1;
 	optional string firstName = 2;
 	optional string username = 3;
+	optional string birthday = 4;
+	optional int32 nonE2EeType = 5;
 }
 
 message FavoritesAction {
@@ -785,6 +991,10 @@ message PrivacySettingDisableLinkPreviewsAction {
 
 message WamoUserIdentifierAction {
 	optional string identifier = 1;
+}
+
+message BubbleLockMessageAction {
+	optional bool locked = 1;
 }
 
 message LockChatAction {
@@ -831,7 +1041,7 @@ message NewsletterSavedInterestsAction {
 message MusicUserIdAction {
 	optional string musicUserID = 1;
 	// TODO switch to proto3 and enable this
-	//optional map<string, string> music_user_id_map = 2;
+	//optional map<string, string> musicUserIDMap = 2;
 }
 
 message UGCBot {
@@ -884,6 +1094,7 @@ message StickerAction {
 	optional bool isLottie = 11;
 	optional string imageHash = 12;
 	optional bool isAvatarSticker = 13;
+	optional StickerAudio audio = 14;
 }
 
 message RemoveRecentStickerAction {
@@ -943,6 +1154,7 @@ message SyncActionMessageRange {
 
 message UnarchiveChatsSetting {
 	optional bool unarchiveChats = 1;
+	optional bool unarchiveChannels = 2;
 }
 
 message DeleteChatAction {
@@ -972,15 +1184,13 @@ message RecentEmojiWeightsAction {
 	repeated RecentEmojiWeight weights = 1;
 }
 
-message ModelMetadata {
-	optional string modelName = 1;
-	optional bool isLatestModel = 2;
-	optional bool isDetected = 3;
+message LabelSublistAction {
+	optional int32 subListID = 1;
 }
 
 message LabelAssociationAction {
 	optional bool labeled = 1;
-	repeated ModelMetadata modelMetaData = 2;
+	optional string modelMetaData = 2;
 }
 
 message QuickReplyAction {
@@ -1011,6 +1221,30 @@ message MuteAction {
 	optional int64 muteEveryoneMentionEndTimestamp = 4;
 }
 
+message LabelScheduleAction {
+	message ScheduleWindow {
+		optional int32 days = 1;
+		optional int32 startMinutes = 2;
+		optional int32 endMinutes = 3;
+	}
+
+	optional bool notificationScheduleEnabled = 1;
+	repeated ScheduleWindow windows = 2;
+	optional bool muteOutside = 3;
+	optional bool hideOutside = 4;
+	optional int64 unmutedUntilMS = 5;
+	optional int64 unhiddenUntilMS = 6;
+}
+
+message SharedDeviceSecretAction {
+	optional bytes secret = 1;
+	optional int64 ttlMS = 2;
+}
+
+message SharedDeviceAllowlistAction {
+	optional bool allowed = 1;
+}
+
 message ContactAction {
 	optional string fullName = 1;
 	optional string firstName = 2;
@@ -1018,6 +1252,8 @@ message ContactAction {
 	optional bool saveOnPrimaryAddressbook = 4;
 	optional string pnJID = 5;
 	optional string username = 6;
+	optional string birthday = 7;
+	optional int32 nonE2EeType = 8;
 }
 
 message StarAction {
